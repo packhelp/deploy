@@ -57,6 +57,16 @@ runs:
         echo "HELM_RELEASE=app-$app-$env" >> $GITHUB_ENV
         echo "NAMESPACE=app-$app-$env" >> $GITHUB_ENV
 
+    - name: Setup yq
+      # The ARC runners' image has no yq; the envs.yaml step below reads the chart's envs.yaml with it. Pinned like helm
+      shell: bash
+      run: |
+        if command -v yq >/dev/null; then exit 0; fi
+        tmp=$(mktemp)
+        curl -fsSL -o "$tmp" "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64"
+        echo "129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973  $tmp" | sha256sum -c --quiet
+        sudo install -m 755 "$tmp" /usr/local/bin/yq && rm -f "$tmp"
+
     - name: Check for envs.yaml file, set up cluster and values file
       shell: bash
       run: |
