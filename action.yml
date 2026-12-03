@@ -121,6 +121,13 @@ runs:
         # server-side apply strictness). Bump deliberately.
         version: "v4.2.2"
 
+    - name: Setup kubectl
+      # The ARC runners' image (ghcr.io/actions/actions-runner) has no kubectl; the debug step below needs it.
+      # Pinned like helm. Within one minor of every target cluster (Hetzner np is 1.34): bump with them
+      uses: azure/setup-kubectl@v4
+      with:
+        version: "v1.33.13"
+
     - name: Set k8s context to PR
       if: ${{ env.CLUSTER == 'pr' }}
       uses: azure/k8s-set-context@v4
