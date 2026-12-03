@@ -166,6 +166,20 @@ runs:
       shell: bash
       run: |
         # Deploying helm chart..
+
+        # --force-conflicts takes over fields another manager owns, which only
+        # exists under server-side apply. Helm keeps the apply method a release
+        # was created with and rejects the flag for a client-side one
+        # ("forceConflicts enabled when serverSideApply disabled"), failing the
+        # upgrade and then its rollback. Releases created before helm 4 are
+        # client-side ("csa"); new ones are server-side.
+        apply_method=$(helm get metadata "$HELM_RELEASE" --namespace="$NAMESPACE" -o json 2>/dev/null | jq -r '.applyMethod // empty' || true)
+        echo "[INFO] Apply method of the current release: ${apply_method:-none (first install)}"
+        force_conflicts="--force-conflicts"
+        if [[ "$apply_method" == "csa" ]]; then
+          force_conflicts=""
+        fi
+
         helm upgrade $HELM_RELEASE \
           $CHART_PATH \
           ${{ inputs.extra_params }} \
@@ -176,7 +190,7 @@ runs:
           --set env="$ENV" \
           --timeout "10m0s" \
           --namespace="$NAMESPACE" \
-          --install --wait --atomic --create-namespace --force-conflicts
+          --install --wait --atomic --create-namespace $force_conflicts
 
     - name: Debug failed deployment
       if: failure()
